@@ -1,4 +1,17 @@
 - commits:
+    - subject: Lock file maintenance
+      hash: 6116c59430a3c1b8ffea34f9d3ff59e9b0b16a7a
+      body: |
+        Update 
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.359
+  title: ""
+  date: 2026-11-30T00:07:58.467Z
+- commits:
     - subject: Update docker:29.10.1-dind Docker digest to 788c403
       hash: b426c4f677441588e373e3790345e9135535d611
       body: |
