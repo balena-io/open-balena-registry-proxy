@@ -1,4 +1,4 @@
-FROM balena/open-balena-base:22.2.3-no-init@sha256:c2abb1d6feaec301464002e3f069e2f8029b3be59df72f3629a8a8c81432b541
+FROM balena/open-balena-base:22.2.4-no-init@sha256:dca423ad2c3511187613289b97df5d2569e867e0a8163002f165b26702a351f2
 
 WORKDIR /usr/src/app
 
