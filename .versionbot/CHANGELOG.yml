@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update dependency lint-staged to v17.6.3
+      hash: 734856cd3cc36b06359476367ed9bfff900c5bd4
+      body: |
+        Update lint-staged from 17.6.2 to 17.6.3
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.361
+  title: ""
+  date: 2026-12-05T01:24:43.686Z
+- commits:
     - subject: Update balena/open-balena-base Docker tag to v22.2.4
       hash: 265a1c3667ec01b897534d952b3607293df75a93
       body: |
