@@ -1,4 +1,17 @@
 - commits:
+    - subject: Lock file maintenance
+      hash: c4fd4243f0954ac2202e735c98b8a25bd4c0c98d
+      body: |
+        Update 
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.363
+  title: ""
+  date: 2026-12-07T01:20:13.752Z
+- commits:
     - subject: Update dependency @balena/lint to ^11.1.1
       hash: a089345ac209ceaf9034716c0cb679f8ed0abce7
       body: |
