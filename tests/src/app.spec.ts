@@ -42,6 +42,76 @@ describe('GET /v2/', function () {
 	});
 });
 
+describe('get manifest with jwt name outside the repository name grammar', function () {
+	const alias = 'balenablocks/dashboard/0.1.1';
+	const invalidNames = [
+		'v2/2ee28d5283d76785fec6e8fb67155a88 x',
+		'v2/2ee28d5283d76785fec6e8fb67155a88\r\nX-Injected: 1',
+		'v2/2ee28d5283d76785fec6e8fb67155a88Ā',
+		'v2/2ee28d5283d76785fec6e8fb67155a88?x=1',
+		'v2/2ee28d5283d76785fec6e8fb67155a88#x',
+		'v2/../2ee28d5283d76785fec6e8fb67155a88',
+		'/v2/2ee28d5283d76785fec6e8fb67155a88',
+		'V2/2ee28d5283d76785fec6e8fb67155a88',
+		'',
+	];
+	invalidNames.forEach((name) => {
+		it(`should respond with 403 for name ${JSON.stringify(name)}`, async function () {
+			const jwt = generateToken([
+				{ type: 'repository', name, alias, actions: ['pull'] },
+			]);
+			await request(app(REGISTRY_URL))
+				.get(`/v2/${alias}/manifests/latest`)
+				.set('Authorization', `Bearer ${jwt}`)
+				.send()
+				.expect(403);
+		});
+	});
+});
+
+describe('get blob with digest outside the digest grammar', function () {
+	const alias = 'balenablocks/dashboard/0.1.1';
+	const invalidDigests = [
+		'sha256:d3ad%20c0de',
+		'sha256:d3ad/c0de',
+		'SHA256:d3adc0de',
+		'd3adc0de',
+	];
+	invalidDigests.forEach((digest) => {
+		it(`should respond with 403 for digest ${JSON.stringify(digest)}`, async function () {
+			const jwt = generateToken([
+				{
+					type: 'repository',
+					name: 'v2/2ee28d5283d76785fec6e8fb67155a88',
+					alias,
+					actions: ['pull'],
+				},
+			]);
+			await request(app(REGISTRY_URL))
+				.get(`/v2/${alias}/blobs/${digest}`)
+				.set('Authorization', `Bearer ${jwt}`)
+				.send()
+				.expect(403);
+		});
+	});
+});
+
+describe('get blob with a query string', function () {
+	it('should validate the digest without the query and forward the query', async function () {
+		const alias = 'balenablocks/dashboard/0.1.1';
+		const name = 'v2/2ee28d5283d76785fec6e8fb67155a88';
+		const jwt = generateToken([
+			{ type: 'repository', name, alias, actions: ['pull'] },
+		]);
+		await request(app(REGISTRY_URL))
+			.get(`/v2/${alias}/blobs/sha256:d3adc0de?x=1&y=2`)
+			.set('Authorization', `Bearer ${jwt}`)
+			.send()
+			.expect(200)
+			.expect('X-Received-Url', `/v2/${name}/blobs/sha256:d3adc0de?x=1&y=2`);
+	});
+});
+
 // https://docs.docker.com/registry/spec/api/#pulling-an-image
 access.forEach((item) => {
 	describe(`get latest manifest with valid jwt`, function () {
