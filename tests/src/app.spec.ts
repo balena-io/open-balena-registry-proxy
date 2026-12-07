@@ -55,7 +55,7 @@ describe('get manifest with jwt name outside the repository name grammar', funct
 		'V2/2ee28d5283d76785fec6e8fb67155a88',
 		'',
 	];
-	invalidNames.forEach((name) => {
+	for (const name of invalidNames) {
 		it(`should respond with 403 for name ${JSON.stringify(name)}`, async function () {
 			const jwt = generateToken([
 				{ type: 'repository', name, alias, actions: ['pull'] },
@@ -66,7 +66,7 @@ describe('get manifest with jwt name outside the repository name grammar', funct
 				.send()
 				.expect(403);
 		});
-	});
+	}
 });
 
 describe('get blob with digest outside the digest grammar', function () {
@@ -77,7 +77,7 @@ describe('get blob with digest outside the digest grammar', function () {
 		'SHA256:d3adc0de',
 		'd3adc0de',
 	];
-	invalidDigests.forEach((digest) => {
+	for (const digest of invalidDigests) {
 		it(`should respond with 403 for digest ${JSON.stringify(digest)}`, async function () {
 			const jwt = generateToken([
 				{
@@ -93,7 +93,40 @@ describe('get blob with digest outside the digest grammar', function () {
 				.send()
 				.expect(403);
 		});
-	});
+	}
+});
+
+// the proxy is a pull path, so blob uploads through an alias are denied
+describe('blob upload through an alias', function () {
+	const alias = 'balenablocks/dashboard/0.1.1';
+	const uploads = [
+		{ method: 'post', path: 'blobs/uploads/' },
+		{
+			method: 'patch',
+			path: 'blobs/uploads/3f5a1c9e-7b2d-4e8a-9c6f-1d2e3f4a5b6c',
+		},
+		{
+			method: 'put',
+			path: 'blobs/uploads/3f5a1c9e-7b2d-4e8a-9c6f-1d2e3f4a5b6c',
+		},
+	] as const;
+	for (const { method, path } of uploads) {
+		it(`should respond with 403 for ${method.toUpperCase()} ${path}`, async function () {
+			const jwt = generateToken([
+				{
+					type: 'repository',
+					name: 'v2/2ee28d5283d76785fec6e8fb67155a88',
+					alias,
+					actions: ['pull', 'push'],
+				},
+			]);
+			await request(app(REGISTRY_URL))
+				[method](`/v2/${alias}/${path}`)
+				.set('Authorization', `Bearer ${jwt}`)
+				.send()
+				.expect(403);
+		});
+	}
 });
 
 describe('get blob with a query string', function () {
