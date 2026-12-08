@@ -14,12 +14,27 @@ import { TRUST_PROXY, REGISTRY_URL } from './config.ts';
  */
 const URL_REGEX = /^\/([\w\d]*)\/(?:([\s\S]+)\/(manifests|blobs)\/([\s\S]+))?$/;
 
+// https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests
+const REPOSITORY_NAME_REGEX =
+	/^[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:\/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*$/;
+const REPOSITORY_NAME_MAX_LENGTH = 255;
+
+// https://github.com/opencontainers/image-spec/blob/main/descriptor.md#digests
+const DIGEST_REGEX = /^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$/;
+const DIGEST_MAX_LENGTH = 1024;
+
 function rewriteRepository(
 	req: express.Request,
 	res: express.Response,
 	next: express.NextFunction,
 ) {
-	const matches = req.originalUrl.match(URL_REGEX);
+	// validate the path only, the query string is forwarded unchanged
+	const queryStart = req.originalUrl.indexOf('?');
+	const pathname =
+		queryStart === -1 ? req.originalUrl : req.originalUrl.slice(0, queryStart);
+	const query = queryStart === -1 ? '' : req.originalUrl.slice(queryStart);
+
+	const matches = pathname.match(URL_REGEX);
 
 	if (matches == null) {
 		// the url could not be parsed
@@ -87,14 +102,26 @@ function rewriteRepository(
 		return;
 	}
 
+	// the JWT is not verified here, so only forward values that match the registry grammar
+	if (
+		access.name.length > REPOSITORY_NAME_MAX_LENGTH ||
+		!REPOSITORY_NAME_REGEX.test(access.name) ||
+		(method === 'blobs' &&
+			(tag.length > DIGEST_MAX_LENGTH || !DIGEST_REGEX.test(tag)))
+	) {
+		res.status(403).json(ERROR_DENIED);
+		return;
+	}
+
 	// rewrite the request and replace the alias with the real repo path
-	res.locals.path = [
-		'',
-		version,
-		access.name,
-		method,
-		method === 'manifests' ? 'latest' : tag,
-	].join('/');
+	res.locals.path =
+		[
+			'',
+			version,
+			access.name,
+			method,
+			method === 'manifests' ? 'latest' : tag,
+		].join('/') + query;
 
 	next();
 }
@@ -106,12 +133,18 @@ function registryProxyMiddleware(target: string) {
 		changeOrigin: true,
 		on: {
 			proxyReq(proxyReq, req: express.Request, res: express.Response) {
-				if (res.locals.path) {
-					console.debug(`<== ${proxyReq.path}`);
-					proxyReq.path = res.locals.path;
-					console.debug(`==> ${proxyReq.path}`);
-				} else {
-					proxyReq.path = req.originalUrl;
+				// this runs outside the express error handling, so a throw here would crash the process
+				try {
+					if (res.locals.path) {
+						console.debug(`<== ${proxyReq.path}`);
+						proxyReq.path = res.locals.path;
+						console.debug(`==> ${proxyReq.path}`);
+					} else {
+						proxyReq.path = req.originalUrl;
+					}
+				} catch (err) {
+					// abort the upstream request and let the proxy error handler respond
+					proxyReq.destroy(err as Error);
 				}
 			},
 		},

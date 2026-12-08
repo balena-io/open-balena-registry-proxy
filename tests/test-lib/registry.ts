@@ -62,6 +62,8 @@ app.use('/v2/', (req, res) => {
 	);
 
 	if (found != null) {
+		// expose the received url so tests can check the proxy rewrite
+		res.set('X-Received-Url', req.originalUrl);
 		return res.status(200).send();
 	}
 
