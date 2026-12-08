@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update docker:29.10.1-dind Docker digest to ba3c464
+      hash: 1bc0f595edf5ecf1663a27f02516aaeae1166503
+      body: |
+        Update docker
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.365
+  title: ""
+  date: 2026-12-08T05:04:45.414Z
+- commits:
     - subject: Test that blob uploads through an alias are denied
       hash: a2e3a954af2b021908d3250d09c27fd85355b317
       body: ""
