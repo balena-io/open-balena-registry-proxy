@@ -1,4 +1,24 @@
 - commits:
+    - subject: Test that blob uploads through an alias are denied
+      hash: a2e3a954af2b021908d3250d09c27fd85355b317
+      body: ""
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: joshbwlng
+      nested: []
+    - subject: Validate rewritten repository path before proxying
+      hash: b2899cbdc83e75703bd383bf57345760070f723e
+      body: ""
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: joshbwlng
+      nested: []
+  version: 5.0.364
+  title: ""
+  date: 2026-12-08T00:33:14.824Z
+- commits:
     - subject: Lock file maintenance
       hash: c4fd4243f0954ac2202e735c98b8a25bd4c0c98d
       body: |
