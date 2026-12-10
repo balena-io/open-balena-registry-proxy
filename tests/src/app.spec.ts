@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import { expect } from 'chai';
 import request from 'supertest';
-import app from '../../src/app.ts';
+import app, { MAX_AUTHORIZATION_LENGTH } from '../../src/app.ts';
+import { ERROR_DENIED } from '../../src/errors.ts';
 import registry from '../test-lib/registry.ts';
 import access from '../fixtures/access.json' with { type: 'json' };
 import { generateToken } from '../test-lib/token.ts';
@@ -239,5 +240,97 @@ access.forEach((item) => {
 				.send()
 				.expect(404);
 		});
+	});
+});
+
+describe('Authorization header validation', function () {
+	const path = '/v2/balenablocks/dashboard/0.1.1/manifests/latest';
+	const validAccess = {
+		type: 'repository',
+		name: 'v2/2ee28d5283d76785fec6e8fb67155a88',
+		alias: 'balenablocks/dashboard/0.1.1',
+		actions: ['pull'],
+	};
+
+	const rejected: Array<[string, () => string]> = [
+		['a non-Bearer scheme', () => 'Basic dXNlcjpwYXNz'],
+		[
+			'a lowercase bearer scheme',
+			() => `bearer ${generateToken([validAccess])}`,
+		],
+		['a token that is not a JWS', () => 'Bearer not-a-jws'],
+		[
+			'extra content after the token',
+			() => `Bearer ${generateToken([validAccess])} extra`,
+		],
+		[
+			'two credentials',
+			() => `Bearer ${generateToken([validAccess])}, Bearer a.b.c`,
+		],
+		['garbage base64 segments', () => 'Bearer aaaa.bbbb.cccc'],
+		[
+			'a token over the length limit',
+			() => {
+				const jwt = generateToken([validAccess]);
+				return `Bearer ${jwt}${'a'.repeat(MAX_AUTHORIZATION_LENGTH)}`;
+			},
+		],
+	];
+
+	for (const [description, header] of rejected) {
+		it(`responds with 403 for ${description}`, async function () {
+			const response = await request(app(REGISTRY_URL))
+				.get(path)
+				.set('Authorization', header());
+			expect(response.status).equals(403);
+			expect(response.body).deep.equals(ERROR_DENIED);
+		});
+	}
+
+	// Repository names that are not valid in a request path.
+	const invalidNames = [
+		'a b',
+		'line\r\nbreak',
+		'\u0000',
+		'Ā',
+		'../../x?y#z',
+		'UPPER/case',
+		'a'.repeat(256),
+	];
+
+	for (const name of invalidNames) {
+		it(`responds with 403 for repository name ${JSON.stringify(name.slice(0, 30))}`, async function () {
+			const jwt = generateToken([{ ...validAccess, name }]);
+			const response = await request(app(REGISTRY_URL))
+				.get(path)
+				.set('Authorization', `Bearer ${jwt}`);
+			expect(response.status).equals(403);
+			expect(response.body).deep.equals(ERROR_DENIED);
+		});
+	}
+
+	// Long malformed headers that stay under the length limit.
+	const malformedHeaders: Array<[string, (n: number) => string]> = [
+		['a run of "/"', (n) => `Bearer ${'/'.repeat(n)},`],
+		['one long segment', (n) => `Bearer ${'a'.repeat(n)}.`],
+		['a long last segment', (n) => `Bearer a.b.${'a'.repeat(n)}!`],
+		['many dots', (n) => `Bearer ${'a.'.repeat(n / 2)}!`],
+	];
+
+	for (const [description, build] of malformedHeaders) {
+		it(`responds with 403 for ${description} under the length limit`, async function () {
+			const response = await request(app(REGISTRY_URL))
+				.get(path)
+				.set('Authorization', build(8000));
+			expect(response.status).equals(403);
+			expect(response.body).deep.equals(ERROR_DENIED);
+		});
+	}
+
+	it('responds with 403 for a malformed header over the length limit', async function () {
+		const response = await request(app(REGISTRY_URL))
+			.get(path)
+			.set('Authorization', `Bearer ${'/'.repeat(15000)},`);
+		expect(response.status).equals(403);
 	});
 });

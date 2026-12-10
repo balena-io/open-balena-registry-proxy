@@ -1,9 +1,32 @@
 import express from 'express';
 import * as proxy from 'http-proxy-middleware';
-import * as authorization from 'auth-header';
 import jsonwebtoken from 'jsonwebtoken';
 import { ERROR_DENIED } from './errors.ts';
 import { TRUST_PROXY, REGISTRY_URL } from './config.ts';
+
+/*
+ * Upper bound for the Authorization header length. Registry tokens with one
+ * access entry are about 1 KiB, and each extra scope adds about 200 bytes.
+ */
+export const MAX_AUTHORIZATION_LENGTH = 8192;
+
+/*
+ * Matches a single Bearer credential in compact JWS form: three base64url
+ * segments separated by '.'.
+ */
+const BEARER_JWS_REGEX =
+	/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
+
+/**
+ * Returns the JWS from a `Bearer <jws>` Authorization header value, or
+ * undefined if the value is not exactly in that form.
+ */
+export function parseBearerToken(header: string): string | undefined {
+	if (header.length > MAX_AUTHORIZATION_LENGTH) {
+		return;
+	}
+	return BEARER_JWS_REGEX.exec(header)?.[1];
+}
 
 /*
  * Group 1: version
@@ -42,7 +65,7 @@ function rewriteRepository(
 		return;
 	}
 
-	if (matches[4] == null) {
+	if (matches[2] == null || matches[4] == null) {
 		// just a version request, forward it
 		next();
 		return;
@@ -59,16 +82,16 @@ function rewriteRepository(
 		return;
 	}
 
-	const auth = authorization.parse(req.headers['authorization']);
+	const token = parseBearerToken(req.headers['authorization']);
 
-	if (auth.params.error || !auth.token || auth.scheme !== 'Bearer') {
+	if (token == null) {
 		// bail out if the auth header is not in the expected bearer format
 		res.status(403).json(ERROR_DENIED);
 		return;
 	}
 
 	// https://docs.docker.com/registry/spec/auth/jwt/
-	const jwt = jsonwebtoken.decode(auth.token as string);
+	const jwt = jsonwebtoken.decode(token);
 
 	if (
 		typeof jwt !== 'object' ||
