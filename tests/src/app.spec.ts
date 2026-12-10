@@ -269,6 +269,25 @@ describe('Authorization header validation', function () {
 		],
 		['garbage base64 segments', () => 'Bearer aaaa.bbbb.cccc'],
 		[
+			'a non-JSON payload with typ JWT',
+			() => {
+				const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString(
+					'base64url',
+				);
+				const payload = Buffer.from('{not json').toString('base64url');
+				return `Bearer ${header}.${payload}.c2ln`;
+			},
+		],
+		// @ts-expect-error null is not a valid access entry
+		['a null access entry', () => `Bearer ${generateToken([null])}`],
+		// @ts-expect-error a string is not a valid access entry
+		['a primitive access entry', () => `Bearer ${generateToken(['x'])}`],
+		[
+			'a non-string name',
+			() =>
+				`Bearer ${generateToken([{ ...validAccess, name: 1 as unknown as string }])}`,
+		],
+		[
 			'a token over the length limit',
 			() => {
 				const jwt = generateToken([validAccess]);
@@ -308,6 +327,42 @@ describe('Authorization header validation', function () {
 			expect(response.body).deep.equals(ERROR_DENIED);
 		});
 	}
+
+	it('skips access entries that are not repository aliases', async function () {
+		const jwt = generateToken([
+			// @ts-expect-error null is not a valid access entry
+			null,
+			{ ...validAccess, type: 'registry', name: 'v2/registry-scope' },
+			{ ...validAccess, alias: undefined },
+			validAccess,
+		]);
+		await request(app(REGISTRY_URL))
+			.get(path)
+			.set('Authorization', `Bearer ${jwt}`)
+			.expect(200)
+			.expect('X-Received-Url', `/v2/${validAccess.name}/manifests/latest`);
+	});
+
+	it('responds with 403 when the first entry for an alias has an invalid name', async function () {
+		const jwt = generateToken([{ ...validAccess, name: 'UPPER' }, validAccess]);
+		const response = await request(app(REGISTRY_URL))
+			.get(path)
+			.set('Authorization', `Bearer ${jwt}`);
+		expect(response.status).equals(403);
+		expect(response.body).deep.equals(ERROR_DENIED);
+	});
+
+	it('skips an entry with a non-string name for the same alias', async function () {
+		const jwt = generateToken([
+			{ ...validAccess, name: 1 as unknown as string },
+			validAccess,
+		]);
+		await request(app(REGISTRY_URL))
+			.get(path)
+			.set('Authorization', `Bearer ${jwt}`)
+			.expect(200)
+			.expect('X-Received-Url', `/v2/${validAccess.name}/manifests/latest`);
+	});
 
 	// Long malformed headers that stay under the length limit.
 	const malformedHeaders: Array<[string, (n: number) => string]> = [
