@@ -1,4 +1,44 @@
 - commits:
+    - subject: Validate the token access list with zod
+      hash: 12d9a8c3acd05cf207d44b2397b00170fd807846
+      body: |
+        Parse the JWT access list with a zod schema. Skip entries that are not
+        a repository with a string name and a string alias, so one unrelated
+        entry does not invalidate the whole token. The first entry for an alias
+        decides the result: an invalid repository name gives 403, and a later
+        entry for the same alias cannot replace it. Return 403 instead of 500
+        for token contents that cannot be decoded.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: joshbwlng
+      nested: []
+    - subject: Parse the Authorization header without auth-header
+      hash: d9a4e8431c905b808115b99306fa9974f4382b07
+      body: |
+        Accept only a single Bearer credential in compact JWS form, and reject
+        headers over 8 KiB. Return 403 for any other header. Remove the
+        auth-header dependency.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: joshbwlng
+      nested: []
+    - subject: Copy the access fixture in the test registry
+      hash: 405eaca07564c214520da3a76b84ff3cb298a1ea
+      body: |
+        The JSON module is cached, so specs and the test registry share the same
+        fixture objects. Some specs delete properties from the fixture, which
+        changes what the registry accepts for later specs that expect a 200.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: joshbwlng
+      nested: []
+  version: 5.0.368
+  title: ""
+  date: 2026-12-11T02:51:08.715Z
+- commits:
     - subject: Update balena/open-balena-base Docker tag to v23
       hash: 784ff12f92fbbeca3d30a8e0d6895bbfcca4b52d
       body: |
