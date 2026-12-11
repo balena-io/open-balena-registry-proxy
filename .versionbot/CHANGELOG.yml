@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update docker Docker tag to v29.10.2
+      hash: 2a28b8aa1d6922a2069673df85178d54cc530d60
+      body: |
+        Update docker from 29.10.1 to 29.10.2
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.369
+  title: ""
+  date: 2026-12-11T05:04:10.362Z
+- commits:
     - subject: Validate the token access list with zod
       hash: 12d9a8c3acd05cf207d44b2397b00170fd807846
       body: |
