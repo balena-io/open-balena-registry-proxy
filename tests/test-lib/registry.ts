@@ -1,8 +1,13 @@
 import express from 'express';
-import * as authorization from 'auth-header';
 import jsonwebtoken from 'jsonwebtoken';
+import { parseBearerToken } from '../../src/app.ts';
 import { ERROR_DENIED } from '../../src/errors.ts';
-import access from '../fixtures/access.json' with { type: 'json' };
+import fixture from '../fixtures/access.json' with { type: 'json' };
+
+// copy so that specs that mutate the shared fixture do not change the registry
+// the JSON module is cached, so specs and this registry share the same objects,
+// and some specs delete their properties before later specs expect a 200
+const access = structuredClone(fixture);
 
 // listen on /v2 for version, manifest, and blobs requests
 // if JWT is not included, return 401 with www-authentication header
@@ -24,10 +29,7 @@ app.use('/v2/', (req, res) => {
 	function needsAuth() {
 		const realm = 'http://127.0.0.1/auth/v1/token';
 		const service = req.headers.host!;
-		res.set(
-			'WWW-Authenticate',
-			authorization.format('Bearer', undefined, { realm, service }),
-		);
+		res.set('WWW-Authenticate', `Bearer realm="${realm}",service="${service}"`);
 		res.status(401).send();
 	}
 
@@ -36,15 +38,15 @@ app.use('/v2/', (req, res) => {
 		return;
 	}
 
-	const auth = authorization.parse(req.headers['authorization']);
+	const token = parseBearerToken(req.headers['authorization']);
 
-	if (auth.params.error || !auth.token || auth.scheme !== 'Bearer') {
+	if (token == null) {
 		// bail out if the auth header is not in the expected bearer format
 		return res.status(403).json(ERROR_DENIED);
 	}
 
 	// https://docs.docker.com/registry/spec/auth/jwt/
-	const jwt = jsonwebtoken.decode(auth.token as string);
+	const jwt = jsonwebtoken.decode(token);
 
 	if (jwt == null) {
 		throw new Error('Invalid JWT');

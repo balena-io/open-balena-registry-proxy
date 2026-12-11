@@ -1,9 +1,85 @@
 import express from 'express';
 import * as proxy from 'http-proxy-middleware';
-import * as authorization from 'auth-header';
 import jsonwebtoken from 'jsonwebtoken';
+import { z } from 'zod';
 import { ERROR_DENIED } from './errors.ts';
 import { TRUST_PROXY, REGISTRY_URL } from './config.ts';
+
+/*
+ * Upper bound for the Authorization header length. Registry tokens with one
+ * access entry are about 1 KiB, and each extra scope adds about 200 bytes.
+ */
+export const MAX_AUTHORIZATION_LENGTH = 8192;
+
+/*
+ * Matches a single Bearer credential in compact JWS form: three base64url
+ * segments separated by '.'.
+ */
+const BEARER_JWS_REGEX =
+	/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
+
+/**
+ * Returns the JWS from a `Bearer <jws>` Authorization header value, or
+ * undefined if the value is not exactly in that form.
+ */
+export function parseBearerToken(header: string): string | undefined {
+	if (header.length > MAX_AUTHORIZATION_LENGTH) {
+		return;
+	}
+	return BEARER_JWS_REGEX.exec(header)?.[1];
+}
+
+// https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests
+const REPOSITORY_NAME_REGEX =
+	/^[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:\/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*$/;
+const REPOSITORY_NAME_MAX_LENGTH = 255;
+
+function isValidRepositoryName(name: string): boolean {
+	return (
+		name.length <= REPOSITORY_NAME_MAX_LENGTH &&
+		REPOSITORY_NAME_REGEX.test(name)
+	);
+}
+
+// https://distribution.github.io/distribution/spec/auth/jwt/
+// API should have added an 'alias' field to the access list of the JWT.
+// An entry that is not a repository with a string name and a string alias
+// becomes undefined, so one unrelated entry does not invalidate the whole
+// token. An invalid name becomes undefined but keeps its entry, so the first
+// entry for an alias decides the result and a later entry cannot replace it.
+const RepositoryAccess = z
+	.object({
+		type: z.literal('repository'),
+		name: z
+			.string()
+			.transform((name) => (isValidRepositoryName(name) ? name : undefined)),
+		alias: z.string(),
+	})
+	// .catch replaces any failed entry, null included, with undefined;
+	// .optional only lets undefined type-check as the catch value
+	.optional()
+	.catch(undefined);
+
+// z.object also reads inherited properties, so require 'access' to be own.
+// The refine runs on the raw input: z.object outputs a new object, where
+// 'access' is always own.
+const TokenClaims = z
+	.unknown()
+	.refine(
+		(jwt) =>
+			typeof jwt === 'object' && jwt !== null && Object.hasOwn(jwt, 'access'),
+	)
+	.pipe(z.object({ access: z.array(RepositoryAccess) }));
+
+/**
+ * Returns the real repository name for an alias from the JWT access list,
+ * or undefined if the token is malformed or has no matching entry.
+ * The token is not verified here: the upstream registry verifies it.
+ */
+function resolveAlias(token: string, alias: string): string | undefined {
+	const claims = TokenClaims.safeParse(jsonwebtoken.decode(token));
+	return claims.data?.access.find((a) => a?.alias === alias)?.name;
+}
 
 /*
  * Group 1: version
@@ -13,11 +89,6 @@ import { TRUST_PROXY, REGISTRY_URL } from './config.ts';
  * - Group 4: tag
  */
 const URL_REGEX = /^\/([\w\d]*)\/(?:([\s\S]+)\/(manifests|blobs)\/([\s\S]+))?$/;
-
-// https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-manifests
-const REPOSITORY_NAME_REGEX =
-	/^[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:\/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*$/;
-const REPOSITORY_NAME_MAX_LENGTH = 255;
 
 // https://github.com/opencontainers/image-spec/blob/main/descriptor.md#digests
 const DIGEST_REGEX = /^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$/;
@@ -42,7 +113,7 @@ function rewriteRepository(
 		return;
 	}
 
-	if (matches[4] == null) {
+	if (matches[2] == null || matches[4] == null) {
 		// just a version request, forward it
 		next();
 		return;
@@ -59,55 +130,32 @@ function rewriteRepository(
 		return;
 	}
 
-	const auth = authorization.parse(req.headers['authorization']);
+	const token = parseBearerToken(req.headers['authorization']);
 
-	if (auth.params.error || !auth.token || auth.scheme !== 'Bearer') {
+	if (token == null) {
 		// bail out if the auth header is not in the expected bearer format
 		res.status(403).json(ERROR_DENIED);
 		return;
 	}
 
-	// https://docs.docker.com/registry/spec/auth/jwt/
-	const jwt = jsonwebtoken.decode(auth.token as string);
-
-	if (
-		typeof jwt !== 'object' ||
-		jwt === null ||
-		!Object.hasOwn(jwt, 'access') ||
-		!Array.isArray(jwt.access)
-	) {
-		// bail out if the provided jwt contents are invalid
-		res.status(403).json(ERROR_DENIED);
-		return;
+	let name: string | undefined;
+	try {
+		name = resolveAlias(token, repository);
+	} catch {
+		// malformed token contents must give 403, not 500
 	}
 
-	// API should have added an 'alias' field to the access list of the JWT
-	const access = jwt.access.find(
-		(a) => a.type === 'repository' && a.alias === repository,
-	);
-
-	/**
-	 * The expected interface is as follows, but we enforce typescript verifying all as it's potentially untrusted
-	 * interface Access {
-	 * 	name: string;
-	 * 	type: string;
-	 * 	actions: string[];
-	 * 	alias?: string;
-	 * }
-	 */
-
-	if (access?.name == null || typeof access.name !== 'string') {
+	if (name == null) {
 		// bail out if we could not match this request to an alias in the JWT
 		res.status(403).json(ERROR_DENIED);
 		return;
 	}
 
-	// the JWT is not verified here, so only forward values that match the registry grammar
+	// the JWT is not verified here, so only forward digests that match the registry grammar
+	// resolveAlias already checks the repository name
 	if (
-		access.name.length > REPOSITORY_NAME_MAX_LENGTH ||
-		!REPOSITORY_NAME_REGEX.test(access.name) ||
-		(method === 'blobs' &&
-			(tag.length > DIGEST_MAX_LENGTH || !DIGEST_REGEX.test(tag)))
+		method === 'blobs' &&
+		(tag.length > DIGEST_MAX_LENGTH || !DIGEST_REGEX.test(tag))
 	) {
 		res.status(403).json(ERROR_DENIED);
 		return;
@@ -115,13 +163,9 @@ function rewriteRepository(
 
 	// rewrite the request and replace the alias with the real repo path
 	res.locals.path =
-		[
-			'',
-			version,
-			access.name,
-			method,
-			method === 'manifests' ? 'latest' : tag,
-		].join('/') + query;
+		['', version, name, method, method === 'manifests' ? 'latest' : tag].join(
+			'/',
+		) + query;
 
 	next();
 }
