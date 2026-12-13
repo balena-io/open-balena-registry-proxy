@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update dependency @types/node to v26.6.12
+      hash: f4f391c74c4078aca8beb8d0911c32871abf93f0
+      body: |
+        Update @types/node from 26.6.11 to 26.6.12
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.372
+  title: ""
+  date: 2026-12-13T12:03:03.660Z
+- commits:
     - subject: Update dependency lint-staged to v17.7.0
       hash: a424384d455a103658f00831afebfdbc57ada56e
       body: |
