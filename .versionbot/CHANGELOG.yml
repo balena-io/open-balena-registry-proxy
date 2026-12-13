@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update docker:29.10.2-dind Docker digest to ff6bd2b
+      hash: 69cf4d3c9a8f82e95ee30e3efb739cb3760d8d11
+      body: |
+        Update docker
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.373
+  title: ""
+  date: 2026-12-13T23:00:32.050Z
+- commits:
     - subject: Update dependency @types/node to v26.6.12
       hash: f4f391c74c4078aca8beb8d0911c32871abf93f0
       body: |
