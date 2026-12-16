@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update docker:29.10.2-dind Docker digest to 13e7879
+      hash: 8953f038b1a89fa31becc12e14c5545bc24d8a99
+      body: |
+        Update docker
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.376
+  title: ""
+  date: 2026-12-16T11:12:40.415Z
+- commits:
     - subject: Update docker:29.10.2-dind Docker digest to d29f030
       hash: 63162a85dee60d83ff352b88b06d686b29ffba72
       body: |
