@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update docker:29.10.2-dind Docker digest to 2e5afaf
+      hash: 9eefc2e90a85eb38e2688cb52bdca77108c288f5
+      body: |
+        Update docker
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.378
+  title: ""
+  date: 2026-12-18T23:04:46.099Z
+- commits:
     - subject: Update balena/open-balena-base Docker tag to v23.0.2
       hash: 42f56a5a680c7dd953730d7ac4858b2639741825
       body: |
