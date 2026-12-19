@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update dependency @balena/lint to ^11.1.5
+      hash: 9b62aa515743094f49ee5cb4e90dff0ea18a5f09
+      body: |
+        Update @balena/lint from 11.1.5 to 11.1.8
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.379
+  title: ""
+  date: 2026-12-19T01:10:14.936Z
+- commits:
     - subject: Update docker:29.10.2-dind Docker digest to 2e5afaf
       hash: 9eefc2e90a85eb38e2688cb52bdca77108c288f5
       body: |
