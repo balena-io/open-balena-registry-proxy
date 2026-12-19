@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update dependency @balena/lint to ^11.2.3
+      hash: fc2cad8cbbbef4565883c35d9b78e2fcd5378f88
+      body: |
+        Update @balena/lint from 11.2.3 to 11.2.4
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.384
+  title: ""
+  date: 2026-12-19T14:09:08.400Z
+- commits:
     - subject: Update dependency @balena/lint to ^11.2.2
       hash: 466763e3008f91b2863d851b6142ac15db392af2
       body: |
