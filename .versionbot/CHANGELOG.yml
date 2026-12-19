@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update dependency @balena/lint to ^11.2.2
+      hash: 466763e3008f91b2863d851b6142ac15db392af2
+      body: |
+        Update @balena/lint from 11.2.2 to 11.2.3
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.383
+  title: ""
+  date: 2026-12-19T06:05:11.454Z
+- commits:
     - subject: Update balena/open-balena-base Docker tag to v23.0.3
       hash: 2c7919d4d8c8a3c15a81789009de9c858ff3e30f
       body: |
