@@ -1,4 +1,17 @@
 - commits:
+    - subject: Lock file maintenance
+      hash: 5805b2b0dc3e7753cf3b9efb99326b9278bd3585
+      body: |
+        Update 
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.386
+  title: ""
+  date: 2026-12-21T01:18:55.931Z
+- commits:
     - subject: Update balena/open-balena-base Docker tag to v23.0.4
       hash: 2ed0686b76fbd28321b834579351d2bf110e2f44
       body: |
