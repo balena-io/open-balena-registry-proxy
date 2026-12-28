@@ -1,4 +1,17 @@
 - commits:
+    - subject: Lock file maintenance
+      hash: b651f04d3d94820573850df6aeddc427b735e7ea
+      body: |
+        Update 
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 5.0.388
+  title: ""
+  date: 2026-12-28T01:10:14.566Z
+- commits:
     - subject: Update dependency lint-staged to v17.7.1
       hash: d39d5c6d0fea2b3b8ffd6fab7032745da410e1ba
       body: |
