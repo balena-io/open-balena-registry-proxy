@@ -1,6 +1,6 @@
 {
   "name": "balena-registry-proxy",
-  "version": "5.0.389",
+  "version": "5.0.390",
   "description": "Proxied names for balena registry release images",
   "type": "module",
   "private": true,
@@ -63,6 +63,6 @@
     "npm": "^11.19.1"
   },
   "versionist": {
-    "publishedAt": "2027-01-02T01:08:42.568Z"
+    "publishedAt": "2027-01-02T02:10:29.435Z"
   }
 }

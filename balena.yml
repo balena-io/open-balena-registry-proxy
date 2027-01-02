@@ -1,6 +1,6 @@
 name: open-balena-registry-proxy
 type: sw.block
-version: 5.0.389
+version: 5.0.390
 description: >-
   Pull container images directly from the balenaHub container registry!
 assets:
